@@ -259,8 +259,8 @@ int main(){
     Charge=[](uintptr_t,double fee,const GStr*){assert(fee==200);++charges;};
     SendOne=[](uintptr_t,int i,void*){assert(i==2);++returned;slots[i]=0;return i;};
     Station=[](uintptr_t,const double*,uintptr_t)->uintptr_t{return stationExists?1:0;};
-    Beside=[](uintptr_t,uintptr_t st,void*,float* x,float* z,float* yaw){
-        assert(st==1);*x=600;*z=200;*yaw=0;return stationClear;
+    Beside=[](uintptr_t,uintptr_t st,void*,float* x,float* z,float* yaw,int checkSpot){
+        assert(st==1 && checkSpot==1);*x=600;*z=200;*yaw=0;return stationClear;
     };
     Foot=[](uintptr_t,uint64_t i,uint64_t,void*){assert(i==1 || i==2);return true;};
     Free=[](void*,uint64_t){assert(false && "the fixture owns no footprint buffers");};

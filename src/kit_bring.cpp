@@ -34,7 +34,7 @@ FootFn Foot; RingFn Ring; PutFn Put; SpawnFn Spawn; CentreFn Centre; RotFn Rot; 
 
 // the forward station nearest a place, and a free spot beside it (see RestationBody)
 using StationFn = uintptr_t (*)(uintptr_t site, const double* pos, uintptr_t exclude);
-using BesideFn = bool (*)(uintptr_t site, uintptr_t station, void* foot, float* x, float* z, float* yaw);
+using BesideFn = bool (*)(uintptr_t site, uintptr_t station, void* foot, float* x, float* z, float* yaw, int checkSpot);
 StationFn Station = nullptr; BesideFn Beside = nullptr;
 constexpr float kPi = 3.14159265f;
 
@@ -802,7 +802,7 @@ int RestationBody(uintptr_t s, const char* row, const char* cls, int kind, char*
     if (!st) { snprintf(out, n, "this site has no forward station"); return -1; }
     Footprint f;
     float x = 0, z = 0, yaw = 0;
-    if (!GetFoot(s, i, f) || !Beside(s, st, &f, &x, &z, &yaw)) { snprintf(out, n, "yours is on the site (no free spot at the station)"); return -1; }
+    if (!GetFoot(s, i, f) || !Beside(s, st, &f, &x, &z, &yaw, 1)) { snprintf(out, n, "yours is on the site (no free spot at the station)"); return -1; }
     float p[3] = { x, z, yaw };
     if (NotMine(s, i)) { snprintf(out, n, "someone else's game moves it now (who drives it, or the host)"); return -1; }
     if (!Put(s, i, 0, p, 1)) { snprintf(out, n, "yours is on the site (the game would not move it)"); return -1; }
@@ -1241,7 +1241,7 @@ bool PutAtStation(uintptr_t s, uint64_t i, const Ref& ref) {
     const uintptr_t st = Station(s, pos, 0);
     if (!st) return false;
     Footprint f{}; float x = 0, z = 0, yaw = 0;
-    if (!GetFoot(s, i, f) || !Beside(s, st, &f, &x, &z, &yaw)) return false;
+    if (!GetFoot(s, i, f) || !Beside(s, st, &f, &x, &z, &yaw, 1)) return false;
     float p[3] = { x, z, yaw };
     return Put(s, i, 0, p, 1);
 }

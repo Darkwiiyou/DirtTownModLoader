@@ -177,6 +177,7 @@ KitMouseThunkAl PROC
     je      @F
 freeal:
     mov     al, 0
+    mov     byte ptr [rsp+3D0h], 0  ; current capture flag, copied to the previous frame flag at +460h
 @@:
     jmp     qword ptr [g_kitMouseNext]
 KitMouseThunkAl ENDP
