@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.1.8
+
+- Code mods can hook the camera and cab screen calls with `HookCall` while another mod uses the loader's `camera` or `cab_screen` event. Before, the loader refused that hook, so TrackIR Support did not work next to mods like an overhead camera. Reported by sturag. No change is needed in the mods.
+- New in extended Luau: `loader.stats()` tells how fast the game runs (frame rate and simulation ticks). Made by syyyn.
+- New in extended Luau: `terrain.water`, `terrain.add_water` and `terrain.remove_water` read and change standing water. Adding and removing work in single player only, on public 8bc760ee0dcf, staging4 and staging5. Made by syyyn.
+- Same game builds as 4.1.7, SDK v5 is unchanged.
+- Checked at start-up on every supported build, there also that a camera hook and the camera event run together. We did not play it in a site and did not try it with the TrackIR mod itself.
+
 ## 4.1.7
 
 - Added staging5 d92831bb5c11 (Steam 27700264), the December 26 staging5 update. Ported by Darkwiiyou. Public 8bc760ee0dcf, the earlier staging5 b9b1e6c63227, both staging4 builds and the older ones stay supported.
