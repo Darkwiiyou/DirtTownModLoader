@@ -51,6 +51,7 @@ void PhysicsStep(std::uintptr_t phys);
 void MachinePanel(std::uintptr_t captures);
 void CabScreen(std::uint8_t* screen, void* a, void* b, int after);
 void Camera(std::uintptr_t camera);
+void CameraView(std::uintptr_t site, std::uintptr_t camera, std::uintptr_t view, std::uint64_t dt);
 
 // the paper HUD (kit_spawner.cpp): the cards handed in lately (copies, valid until the next call), a new passing
 // note (nullptr when none since the last call)
