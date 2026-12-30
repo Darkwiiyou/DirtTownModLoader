@@ -163,6 +163,7 @@ typedef struct MLApi {
 
     // ---- version 6. Check version >= 6 before reading this member.
     // Unit vector along the local driver's vehicle (+Z in the vehicle, Y up in the world).
+    // On excavators this follows the rotating house (cab). The tracks can face a different direction.
     // Returns 0 on foot or when unavailable, leaving xyz alone. Call on the main thread with the current site.
     int (*VehicleForward)(uintptr_t site, float xyz[3]);
 } MLApi;

@@ -159,8 +159,12 @@ forward station is named `delivered_<name>`. Allow for that prefix when you matc
 
 Use `VehicleForward` on the main thread with the current site. It works with F10 off. A 0 return leaves the
 output alone, including on foot and on builds without the checked pose call. This version supports public
-`8bc760ee0dcf` and staging5 `d92831bb5c11`. For example, a camera
-mod can take a new centre heading on a key press. With yaw zero facing -Z and positive towards +X, use
+`8bc760ee0dcf` and staging5 `d92831bb5c11`.
+
+On excavators, the forward axis follows the rotating house that carries the cab. If you swing the cab
+sideways, a camera using this vector will centre on the cab even while the tracks still face straight ahead.
+
+A camera mod can take a new centre heading on a key press. With yaw zero facing -Z and positive towards +X, use
 
 ```c
 #include <math.h>
