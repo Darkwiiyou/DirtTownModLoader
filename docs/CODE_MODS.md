@@ -129,6 +129,11 @@ Add `events = ["camera_view"]` to mod.toml. This shares the existing camera call
 runs first, then the game updates its view, then `camera_view` runs in subscription order. Each callback gets a
 copy of the latest accepted view. Return 1 to replace the eye and angles or 0 to leave them alone. The loader
 ignores edits to the other fields and skips invalid poses. Keep the handles inside the callback.
+`v->size` gives the number of bytes the loader supplied, including the size field.
+
+Apply offsets from neutral each frame. Before the next `camera` event the loader restores the game's pose
+if the same site, controller and view still have the exact pose the mods left. This prevents drift when the
+game leaves the free camera untouched. If another hook has moved the camera, that pose stays in place.
 
 ```c
 #include "camera.h"

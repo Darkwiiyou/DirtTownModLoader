@@ -481,7 +481,38 @@ std::uint64_t TrailerMask(std::uintptr_t t, std::uint32_t body, std::uint64_t ma
 void PhysicsStep(std::uintptr_t phys) { Each(ML_PHYSICS_STEP, [&](Sub& s) { C1(s, ML_PHYSICS_STEP, phys); }); }
 void MachinePanel(std::uintptr_t cap) { Each(ML_MACHINE_PANEL, [&](Sub& s) { C1(s, ML_MACHINE_PANEL, cap); }); }
 void CabScreen(std::uint8_t* o, void* a, void* b, int after) { Each(ML_CAB_SCREEN, [&](Sub& s) { CCab(s, ML_CAB_SCREEN, o, a, b, after); }); }
-void Camera(std::uintptr_t cam) { Each(ML_CAMERA, [&](Sub& s) { C1(s, ML_CAMERA, cam); }); }
+
+// One main-loop view. The game can leave it untouched in free camera. Use the old addresses only
+// for identity and only ever access the view passed to the current call.
+static struct {
+    std::uintptr_t view;
+    MLCameraView original, applied;
+} g_lastView;
+
+static void WritePose(std::uintptr_t view, const MLCameraView& v) {
+    memcpy((void*)view, v.position, sizeof v.position);
+    *(float*)(view + 0x20) = v.yaw;
+    *(float*)(view + 0x24) = v.pitch;
+    *(float*)(view + 0x2C) = v.roll;
+}
+
+static void RestorePose(std::uintptr_t site, std::uintptr_t camera, std::uintptr_t view) {
+    const auto previous = g_lastView.view;
+    g_lastView.view = 0;
+    const auto& v = g_lastView.applied;
+    if (view != previous || site != v.site || camera != v.controller) return;
+    __try {
+        // A later hook or the game may have taken over. Leave that pose alone.
+        if (!memcmp((void*)view, v.position, sizeof v.position) && *(float*)(view + 0x20) == v.yaw &&
+            *(float*)(view + 0x24) == v.pitch && *(float*)(view + 0x2C) == v.roll)
+            WritePose(view, g_lastView.original);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {}
+}
+
+void Camera(std::uintptr_t site, std::uintptr_t camera, std::uintptr_t view) {
+    if (g_lastView.view) RestorePose(site, camera, view);
+    Each(ML_CAMERA, [&](Sub& s) { C1(s, ML_CAMERA, camera); });
+}
 
 static bool GoodPose(const MLCameraView& v) {
     return fabs(v.position[0]) <= 1e5 && fabs(v.position[1]) <= 1e4 && fabs(v.position[2]) <= 1e5 &&
@@ -493,7 +524,7 @@ static bool GoodPose(const MLCameraView& v) {
 void CameraView(std::uintptr_t site, std::uintptr_t camera, std::uintptr_t view, std::uint64_t dt) {
     if (!g_avail[ML_CAMERA_VIEW] || !g_nsubs[ML_CAMERA_VIEW].load() || !site || !camera || !view) return;
     MLCameraView v = {};
-    v.site = site; v.controller = camera;
+    v.size = sizeof v; v.site = site; v.controller = camera;
     memcpy(&v.dt, &dt, sizeof(float));
     __try {
         v.first_person = *(std::uint8_t*)(camera + 0x310);
@@ -506,6 +537,7 @@ void CameraView(std::uintptr_t site, std::uintptr_t camera, std::uintptr_t view,
     } __except (EXCEPTION_EXECUTE_HANDLER) { return; }
     if (!GoodPose(v) || v.first_person > 1 || !(v.fov_deg > 0 && v.fov_deg < 180) ||
         !(v.near_m > 0 && v.near_m < 5) || !std::isfinite(v.dt) || v.dt < 0) return;
+    const MLCameraView original = v;
     bool changed = false;
     Each(ML_CAMERA_VIEW, [&](Sub& s) {
         MLCameraView next = v;
@@ -516,10 +548,8 @@ void CameraView(std::uintptr_t site, std::uintptr_t camera, std::uintptr_t view,
     });
     if (!changed) return;
     __try {
-        memcpy((void*)view, v.position, sizeof v.position);
-        *(float*)(view + 0x20) = v.yaw;
-        *(float*)(view + 0x24) = v.pitch;
-        *(float*)(view + 0x2C) = v.roll;
+        WritePose(view, v);
+        g_lastView = {view, original, v};
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
 }
 

@@ -1,6 +1,6 @@
 // Fixture of shared_hook.py: hooks the camera call next to the loader's own camera event and exercises the chain,
 // with the game's camera function replaced by a stub. Only for a throwaway process: the game's code is overwritten.
-#include "modloader.h"
+#include "camera.h"
 #include <stdlib.h>
 #include <math.h>
 #include <string.h>
@@ -14,16 +14,24 @@ static uint64_t g_seen;
 
 static void Note(char c) { if (g_n < 15) g_order[g_n++] = c; }
 static void OnCamera(uintptr_t cam) { Note('e'); g_seen = cam; }
+static int offsets;
 static int Adjust(MLCameraView* v) {
+    if (v->size != sizeof *v) return 0;
+    if (!v->first_person) {
+        if (offsets == 2) return 0;
+        ++offsets;
+        MLCameraOffset(v, 0, 2, 0, 0.25f, 0, 0.125f);
+        return 1;
+    }
     Note('v');
     if (v->site != 1 || v->controller != g_seen || v->dt != 0.25f || v->first_person != 1 ||
         v->position[1] != 2 || v->yaw != 1 || v->pitch != 2 || v->roll != 3 || v->near_m != 0.05f || v->fov_deg != 55) return 0;
-    v->position[1] += 2; v->pitch = 0.5f; v->roll = 0; v->fov_deg = 70;
+    v->position[1] += 2; v->pitch = 0.5f; v->roll = 0; v->fov_deg = 70; v->size = 0;
     return 1;
 }
 static int Invalid(MLCameraView* v) { v->yaw = NAN; v->position[0] = 8; return 1; }
 static int Observe(MLCameraView* v) {
-    if (v->position[0] == 1 && v->position[1] == 4 && v->yaw == 1 && v->pitch == 0.5f && v->roll == 0 && v->fov_deg == 55) Note('o');
+    if (v->size == sizeof *v && v->position[0] == 1 && v->position[1] == 4 && v->yaw == 1 && v->pitch == 0.5f && v->roll == 0 && v->fov_deg == 55) Note('o');
     v->yaw = 7;
     return 0;
 }
@@ -68,7 +76,31 @@ BOOL WINAPI DllMain(HINSTANCE, DWORD why, LPVOID) {
         r = call(1, 2, (uintptr_t)&pose, (uintptr_t)cam, 0x3e800000, 6, 700);
         view = r == (uintptr_t)cam + 700 && pose.xyz[0] == 1 && pose.xyz[1] == 4 && pose.xyz[2] == 3 &&
                pose.xyz[3] == 9 && pose.yaw == 1 && pose.pitch == 0.5f && pose.roll == 0 && pose.fov == 55 && pose.nearZ == 0.05f;
-    }
-    ml->Log(me, "view %d order %s", view, g_order);
+        ml->Log(me, "view %d order %s", view, g_order);
+
+        // The game stub leaves the view untouched, like free camera (mode 2).
+        cam[0] = 2; cam[0x310] = 0;
+        pose = { {1, 2, 3, 9}, 0, 0, 55, 0, 0.3f };
+        auto update = [&] { call(1, 2, (uintptr_t)&pose, (uintptr_t)cam, 0x3e800000, 6, 700); };
+        auto once = [&] { return pose.xyz[1] == 4 && pose.yaw == 0.25f && pose.roll == 0.125f; };
+        update();
+        bool ok = once();
+        pose.fov = 65;                                   // the game still owns the FOV
+        update();
+        ok = ok && offsets == 2 && once() && pose.fov == 65;
+        update();                                        // mod stopped editing
+        ok = ok && pose.xyz[1] == 2 && pose.yaw == 0 && pose.roll == 0 && pose.fov == 65;
+        offsets = 1;
+        update();
+        pose.yaw = 1;                                    // a later hook supplied a different pose
+        update();
+        ok = ok && pose.yaw == 1 && pose.xyz[1] == 4 && pose.roll == 0.125f;
+        offsets = 1;
+        update();
+        auto other = pose;                               // same values, different view
+        call(1, 2, (uintptr_t)&other, (uintptr_t)cam, 0x3e800000, 6, 700);
+        ok = ok && other.yaw == 1.25f && pose.yaw == 1.25f;
+        ml->Log(me, "free camera %s", ok ? "passed" : "FAILED");
+    } else ml->Log(me, "view 0 order %s", g_order);
     return TRUE;
 }

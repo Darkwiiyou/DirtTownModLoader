@@ -26,7 +26,7 @@ extern "C" std::uint64_t KitCabScreenCall(std::uint8_t* obj, void* a, void* b) {
 }
 extern "C" std::uint64_t KitCabCamCall(std::uint64_t a, std::uint64_t b, std::uint64_t c, std::uint64_t cam,
                                        std::uint64_t e, std::uint64_t f, std::uint64_t g) {
-    ml::Camera((std::uintptr_t)cam);
+    ml::Camera(a, cam, c);
     auto r = g_cam(a, b, c, cam, e, f, g);
     ml::CameraView(a, cam, c, e);
     return r;

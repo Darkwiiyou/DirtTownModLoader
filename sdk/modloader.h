@@ -61,6 +61,7 @@ typedef enum MLEvent {
 // A copy for this callback only. Each mod sees the last accepted pose. Return 0 to just look.
 // The loader only takes position and angles back. Keep the site and controller handles on this call.
 typedef struct MLCameraView {
+    uint32_t size;                                        // bytes supplied by the loader, including this field
     uintptr_t site, controller;                           // controller is the same handle as ML_CAMERA
     float dt;                                             // seconds
     int first_person;                                     // 1 in the first-person view, 0 otherwise
